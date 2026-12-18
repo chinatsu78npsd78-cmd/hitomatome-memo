@@ -29,8 +29,14 @@ button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px;c
 .sw{min-height:40px;padding:0 12px;border-radius:10px 10px 14px 4px;font-size:14px;font-weight:700;border:2px solid transparent}
 .sw[aria-pressed=true]{border-color:var(--ink);box-shadow:0 3px 0 var(--ink)}
 .names{margin-top:10px;font-size:14px}.names summary{cursor:pointer;color:var(--sub);min-height:32px}
-.names div{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px;margin-top:6px}
-.names input{font:inherit;font-size:16px;border:2px solid var(--line);border-radius:10px;padding:6px 8px;width:100%}
+#nmi{display:grid;gap:10px;margin-top:8px}
+.ed{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;background:var(--soft);border-radius:14px;padding:10px}
+.ed input{font:inherit;font-size:16px;font-weight:700;border:0;border-radius:10px;padding:8px 10px;width:100%}
+.pal{display:flex;flex-wrap:wrap;gap:6px}
+.pal button{width:36px;height:36px;min-height:36px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.pal button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
+.plus{background:#fff;border:2px dashed var(--sub);color:var(--sub);font-weight:700;padding:0 14px}
+.rm{justify-self:end;background:none;color:var(--sub);font-size:13px;text-decoration:underline;min-height:32px;padding:0}
 .tag{display:inline-block;font-size:12px;background:rgba(255,255,255,.6);border-radius:99px;padding:0 8px;margin-bottom:6px;align-self:flex-start;font-weight:700}
 .when{display:flex;align-items:center;gap:6px;margin-left:auto;font-size:14px;color:var(--sub)}
 input[type=datetime-local]{font:inherit;font-size:16px;border:2px solid var(--line);border-radius:12px;padding:6px 8px;color:var(--ink);background:#fff;max-width:210px}
@@ -87,7 +93,7 @@ main{max-width:720px;margin:0 auto;padding:14px 16px 60px}
     <label class="when">お知らせ <input type="datetime-local" id="due"></label>
     <button class="add" id="add" type="submit">追加</button>
    </div>
-   <details class="names" id="names"><summary>色の名前を変える</summary><div id="nmi"></div></details>
+   <details class="names" id="names"><summary>付せんの名前と色を変える</summary><div id="nmi"></div></details>
    <p class="hint" id="hint"></p>
   </form>
  </div>
@@ -113,8 +119,14 @@ const C=[
  {k:'orange',n:'子どものこと',c:'#f8d2bb'},
  {k:'blue',n:'買い物',c:'#cfe0ef'}
 ];
-const col=k=>(C.find(x=>x.k===k)||C[0]).c;
-const nm=k=>(S.names&&S.names[k])||(C.find(x=>x.k===k)||C[0]).n;
+// 色を選ぶときのパレット
+const P=['#f6d3df','#f3c1cf','#fbf1a6','#fde7b0','#d6e6c3','#c7e3d6','#f8d2bb','#f6c3b0','#cfe0ef','#d9d2ef','#e8dccb','#e5e5e5'];
+// 自分で作った付せん（2つまで）は S.custom に入ります
+const MAXC=2;
+const cats=()=>C.concat(S.custom||[]);
+const cat=k=>cats().find(x=>x.k===k)||C[0];
+const col=k=>(S.colors&&S.colors[k])||cat(k).c;
+const nm=k=>(S.names&&S.names[k])||cat(k).n;
 const KEY='hitomatome-memo-v1';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -137,7 +149,7 @@ if(!S||!Array.isArray(S.notes))S={notes:seed(),view:'board',color:'yellow',filte
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
 /* 入力 */
-function paintSw(){$('sws').innerHTML=C.map(x=>`<button type="button" class="sw" data-k="${x.k}" style="background:${x.c}" aria-pressed="${S.color===x.k}">${esc(nm(x.k))}</button>`).join('');
+function paintSw(){$('sws').innerHTML=cats().map(x=>`<button type="button" class="sw" data-k="${x.k}" style="background:${col(x.k)}" aria-pressed="${S.color===x.k}">${esc(nm(x.k))}</button>`).join('');
  $('sws').querySelectorAll('.sw').forEach(b=>b.onclick=()=>{S.color=b.dataset.k;save();paintSw()})}
 $('cap').onsubmit=e=>{e.preventDefault();const t=$('txt').value.trim();if(!t){$('txt').focus();return}
  S.notes=S.notes.filter(n=>!n.sample);
@@ -159,7 +171,7 @@ $('mic').onclick=()=>{
  }catch(e){rec=null;$('hint').textContent='声の入力を始められませんでした'}};
 
 /* 表示 */
-function filtersHtml(){return`<span>色でしぼる</span>`+[['all','ぜんぶ']].concat(C.map(x=>[x.k,esc(nm(x.k))])).map(([k,n])=>`<button data-f="${k}" aria-pressed="${S.filter===k}" ${k!=='all'?`style="border:2px solid ${col(k)}"`:''}>${n}</button>`).join('')
+function filtersHtml(){return`<span>色でしぼる</span>`+[['all','ぜんぶ']].concat(cats().map(x=>[x.k,esc(nm(x.k))])).map(([k,n])=>`<button data-f="${k}" aria-pressed="${S.filter===k}" ${k!=='all'?`style="border:2px solid ${col(k)}"`:''}>${n}</button>`).join('')
  +(('Notification' in window)&&Notification.permission!=='granted'?`<button class="bell" id="bell">通知をオンにする</button>`:'')}
 function noteHtml(n,i){const late=n.due&&!n.done&&new Date(n.due)<new Date();
  return`<div class="note${n.done?' done':''}" style="background:${col(n.c)}"><span class="tag">${esc(nm(n.c))}</span><p>${esc(n.t)}</p>${n.due?`<div class="due${late?' late':''}">お知らせ ${fmt(n.due)}${late?'（すぎています）':''}</div>`:''}
@@ -199,8 +211,11 @@ function check(){const now=new Date();let hit=[];
  render()}
 setInterval(check,20000);
 
-function paintNames(){$('nmi').innerHTML=C.map(x=>`<input data-k="${x.k}" style="background:${x.c}" value="${esc(nm(x.k))}" maxlength="10" aria-label="${x.k}の名前">`).join('');
- $('nmi').querySelectorAll('input').forEach(i=>i.oninput=()=>{S.names=S.names||{};S.names[i.dataset.k]=i.value.trim();save();paintSw();render()})}
+function paintNames(){$('nmi').innerHTML=cats().map(x=>`<div class="ed">${x.own?`<button type="button" class="rm" data-rm="${x.k}">この付せんをけす</button>`:''}<input data-k="${x.k}" style="background:${col(x.k)}" value="${esc(nm(x.k))}" maxlength="10" aria-label="付せんの名前"><div class="pal" role="group" aria-label="${esc(nm(x.k))}の色">${P.map(p=>`<button type="button" data-k="${x.k}" data-c="${p}" style="background:${p}" aria-label="色 ${p}" aria-pressed="${col(x.k)===p}"></button>`).join('')}</div></div>`).join('')+((S.custom||[]).length<MAXC?`<button type="button" class="plus" id="plus">＋自分の付せんを作る（あと${MAXC-(S.custom||[]).length}つ）</button>`:'');
+ const pl=$('plus');if(pl)pl.onclick=()=>{S.custom=S.custom||[];const k='own'+Date.now();S.custom.push({k,n:'自分の付せん',c:P[(S.custom.length*3+9)%P.length],own:true});S.color=k;save();paintSw();paintNames();render();const ins=$('nmi').querySelectorAll('input');const last=ins[ins.length-1];last.focus();last.select()};
+ $('nmi').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const k=b.dataset.rm;S.custom=S.custom.filter(x=>x.k!==k);S.notes.forEach(n=>{if(n.c===k)n.c='pink'});if(S.color===k)S.color='pink';if(S.filter===k)S.filter='all';save();paintSw();paintNames();render()});
+ $('nmi').querySelectorAll('input').forEach(i=>i.oninput=()=>{S.names=S.names||{};S.names[i.dataset.k]=i.value.trim();save();paintSw();render()});
+ $('nmi').querySelectorAll('.pal button').forEach(b=>b.onclick=()=>{S.colors=S.colors||{};S.colors[b.dataset.k]=b.dataset.c;save();paintSw();paintNames();render()})}
 paintSw();paintNames();render();check();
 }
 </script>
