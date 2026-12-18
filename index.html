@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ひとまとめメモ</title>
+<meta name="claude:search" content="やることやアイデアを1か所にまとめるメモアプリ。文字か声でさっと記録し、カラフルな付せんの色で分け、時間を決めた通知でやることを知らせる。付せんボードとやることリストの2つの見方がある。パステルカラーのタスク管理、リマインダー、ふせんメモ。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#3b302c;--sub:#a0644f;--line:#f1e6df;--red:#d6303a;--soft:#fbf6f1;--cream:#fdf6e3}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;overflow-x:clip}
+header{background:var(--cream);padding:18px 16px 14px}
+.wrap{max-width:720px;margin:0 auto}
+h1{margin:0;font-size:clamp(28px,7vw,38px);line-height:1.15;color:var(--red);font-weight:800}
+.lead{margin:4px 0 0;color:var(--sub);font-size:15px}
+.cap{background:#fff;border-radius:22px;padding:12px;margin-top:14px;box-shadow:0 4px 0 #f0e4cf}
+.cap .in{display:flex;gap:8px}
+textarea{flex:1;font:inherit;font-size:16px;border:2px solid var(--line);border-radius:14px;padding:10px 12px;resize:none;height:52px;color:var(--ink);background:#fff}
+textarea:focus,input:focus,button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px;color:var(--ink)}
+.mic{width:52px;flex:none;background:#fde3dc;font-size:0;position:relative}
+.mic svg{width:24px;height:24px}
+.mic.on{background:var(--red)}.mic.on svg path{fill:#fff}
+.opts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.sw{width:34px;height:34px;min-height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--line)}
+.sw[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
+.when{display:flex;align-items:center;gap:6px;margin-left:auto;font-size:14px;color:var(--sub)}
+input[type=datetime-local]{font:inherit;font-size:16px;border:2px solid var(--line);border-radius:12px;padding:6px 8px;color:var(--ink);background:#fff;max-width:210px}
+.add{background:var(--red);color:#fff;font-weight:700;padding:0 22px;box-shadow:0 4px 0 #a8222b}
+.hint{font-size:13px;color:var(--sub);margin:8px 2px 0;min-height:1.2em}
+nav{display:flex;gap:6px;margin:16px auto 0;padding:0 16px;max-width:720px}
+nav button{flex:1;background:var(--soft);font-weight:700}
+nav button[aria-selected=true]{background:var(--ink);color:#fff}
+main{max-width:720px;margin:0 auto;padding:14px 16px 60px}
+.filters{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px;font-size:14px;color:var(--sub)}
+.filters button{min-height:36px;padding:0 12px;border-radius:99px;background:var(--soft);font-size:14px}
+.filters button[aria-pressed=true]{background:var(--ink);color:#fff}
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.note{border-radius:6px 6px 18px 6px;padding:12px 12px 8px;min-height:130px;display:flex;flex-direction:column;box-shadow:0 3px 0 rgba(59,48,44,.08);transform:rotate(var(--r))}
+.note p{margin:0;flex:1;white-space:pre-wrap;overflow-wrap:anywhere;font-weight:700}
+.note.done p{text-decoration:line-through;opacity:.5}
+.note .due{font-size:13px;margin-top:6px}
+.note .due.late{color:var(--red);font-weight:700}
+.tools{display:flex;justify-content:space-between;margin-top:6px}
+.tools button{background:rgba(255,255,255,.55);min-height:36px;padding:0 10px;font-size:13px}
+.group h2{font-size:17px;margin:18px 0 8px;display:flex;gap:8px;align-items:center}
+.group h2 span{font-size:13px;color:#fff;background:var(--sub);border-radius:99px;padding:0 9px}
+.group.late h2 span{background:var(--red)}
+.row{display:grid;grid-template-columns:44px 10px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.row .ck{width:44px;height:44px;border-radius:12px;background:var(--soft);font-size:20px}
+.row .dot{width:10px;height:36px;border-radius:5px}
+.row .t{overflow-wrap:anywhere;font-weight:700}
+.row .t small{display:block;font-weight:500;color:var(--sub);font-size:13px}
+.row.done .t{text-decoration:line-through;opacity:.5}
+.row .del{background:none;color:var(--sub);font-size:13px;padding:0 6px}
+.empty{text-align:center;color:var(--sub);padding:40px 10px}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:16px;padding:10px 16px;display:none;gap:12px;align-items:center;max-width:calc(100% - 32px);z-index:5}
+.toast.show{display:flex}
+.toast button{background:#fff;min-height:36px;padding:0 12px;font-weight:700}
+.alert{background:#fde3dc;border-radius:16px;padding:12px 14px;margin-bottom:12px;display:none;font-weight:700}
+.alert.show{display:block}
+.bell{background:none;color:var(--sub);text-decoration:underline;font-size:13px;min-height:36px;padding:0}
+.sample{font-size:13px;color:var(--sub);margin:0 0 10px}
+@media(prefers-reduced-motion:reduce){.note{transform:none}}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <h1>ひとまとめメモ</h1>
+  <p class="lead">やること・思いついたこと、ぜんぶここに。</p>
+  <form class="cap" id="cap">
+   <div class="in">
+    <textarea id="txt" placeholder="さっと書く、またはマイクで話す" aria-label="メモの内容"></textarea>
+    <button type="button" class="mic" id="mic" aria-label="声で入力"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#d6303a" d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 0 0-7 0v6A3.5 3.5 0 0 0 12 15Zm6-3.5a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.9V20H9a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2h-2v-2.6a6 6 0 0 0 5-5.9Z"/></svg></button>
+   </div>
+   <div class="opts">
+    <div id="sws" style="display:flex;gap:8px" role="group" aria-label="付せんの色"></div>
+    <label class="when">お知らせ <input type="datetime-local" id="due"></label>
+    <button class="add" id="add" type="submit">追加</button>
+   </div>
+   <p class="hint" id="hint"></p>
+  </form>
+ </div>
+</header>
+<nav role="tablist">
+ <button role="tab" id="tb-board" aria-selected="true">付せんボード</button>
+ <button role="tab" id="tb-list" aria-selected="false">やることリスト</button>
+</nav>
+<main>
+ <div class="alert" id="alert" role="alert"></div>
+ <div class="filters" id="filters"></div>
+ <div id="view"></div>
+</main>
+<div class="toast" id="toast" aria-live="polite"><span id="tmsg"></span><button id="undo">元に戻す</button></div>
+
+<script>
+{
+const C=[
+ {k:'pink',n:'ピンク',c:'#f6d3df'},
+ {k:'yellow',n:'きいろ',c:'#fbf1a6'},
+ {k:'green',n:'みどり',c:'#d6e6c3'},
+ {k:'orange',n:'オレンジ',c:'#f8d2bb'},
+ {k:'blue',n:'みずいろ',c:'#cfe0ef'}
+];
+const col=k=>(C.find(x=>x.k===k)||C[0]).c;
+const KEY='hitomatome-memo-v1';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const local=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const fmt=s=>{const d=new Date(s),t=new Date(),y=new Date(t);y.setDate(t.getDate()+1);const hm=`${d.getHours()}:${pad(d.getMinutes())}`;
+ if(d.toDateString()===t.toDateString())return`今日 ${hm}`;if(d.toDateString()===y.toDateString())return`明日 ${hm}`;return`${d.getMonth()+1}/${d.getDate()} ${hm}`};
+
+function seed(){const t=new Date(),a=new Date(t);a.setHours(t.getHours()+2,0,0,0);const b=new Date(t);b.setDate(t.getDate()+1);b.setHours(9,0,0,0);
+ return[
+  {id:1,t:'学校のプリントを出す',c:'yellow',due:local(a),done:false,fired:false,sample:true},
+  {id:2,t:'歯医者さんの予約の電話',c:'pink',due:local(b),done:false,fired:false,sample:true},
+  {id:3,t:'リールのネタ：朝の支度を絵カードで',c:'green',due:'',done:false,fired:false,sample:true},
+  {id:4,t:'牛乳・たまご・パン',c:'blue',due:'',done:true,fired:false,sample:true}
+ ]}
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!Array.isArray(S.notes))S={notes:seed(),view:'board',color:'yellow',filter:'all'};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+/* 入力 */
+function paintSw(){$('sws').innerHTML=C.map(x=>`<button type="button" class="sw" data-k="${x.k}" style="background:${x.c}" aria-label="${x.n}" aria-pressed="${S.color===x.k}"></button>`).join('');
+ $('sws').querySelectorAll('.sw').forEach(b=>b.onclick=()=>{S.color=b.dataset.k;save();paintSw()})}
+$('cap').onsubmit=e=>{e.preventDefault();const t=$('txt').value.trim();if(!t){$('txt').focus();return}
+ S.notes=S.notes.filter(n=>!n.sample);
+ S.notes.unshift({id:Date.now(),t,c:S.color,due:$('due').value,done:false,fired:false});
+ $('txt').value='';$('due').value='';save();render();check();$('txt').focus()};
+$('txt').onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))$('cap').requestSubmit()};
+
+/* 音声入力 */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
+if(!SR){$('mic').disabled=true;$('mic').style.opacity=.4;$('hint').textContent='このブラウザでは声の入力が使えません（Chrome・Safariで使えます）'}
+$('mic').onclick=()=>{
+ if(rec){rec.stop();return}
+ try{rec=new SR();rec.lang='ja-JP';rec.interimResults=true;
+  const base=$('txt').value;
+  rec.onresult=ev=>{let s='';for(const r of ev.results)s+=r[0].transcript;$('txt').value=(base?base+' ':'')+s};
+  rec.onend=()=>{rec=null;$('mic').classList.remove('on');$('hint').textContent=''};
+  rec.onerror=ev=>{$('hint').textContent=ev.error==='not-allowed'?'マイクが許可されていません。ブラウザの設定でマイクを許可してください':'声をうまく聞き取れませんでした。もう一度どうぞ'};
+  rec.start();$('mic').classList.add('on');$('hint').textContent='聞いています…話し終わったらもう一度マイクを押してください';
+ }catch(e){rec=null;$('hint').textContent='声の入力を始められませんでした'}};
+
+/* 表示 */
+function filtersHtml(){return`<span>色でしぼる</span>`+[['all','ぜんぶ']].concat(C.map(x=>[x.k,x.n])).map(([k,n])=>`<button data-f="${k}" aria-pressed="${S.filter===k}" ${k!=='all'?`style="border:2px solid ${col(k)}"`:''}>${n}</button>`).join('')
+ +(('Notification' in window)&&Notification.permission!=='granted'?`<button class="bell" id="bell">通知をオンにする</button>`:'')}
+function noteHtml(n,i){const late=n.due&&!n.done&&new Date(n.due)<new Date();
+ return`<div class="note${n.done?' done':''}" style="background:${col(n.c)};--r:${[-1.2,.8,-.4,1.1][i%4]}deg"><p>${esc(n.t)}</p>${n.due?`<div class="due${late?' late':''}">お知らせ ${fmt(n.due)}${late?'（すぎています）':''}</div>`:''}
+ <div class="tools"><button data-a="done" data-id="${n.id}">${n.done?'もどす':'できた'}</button><button data-a="del" data-id="${n.id}">けす</button></div></div>`}
+function rowHtml(n){return`<div class="row${n.done?' done':''}"><button class="ck" data-a="done" data-id="${n.id}" aria-label="${n.done?'未完了にもどす':'できた'}">${n.done?'✓':''}</button><span class="dot" style="background:${col(n.c)}"></span><div class="t">${esc(n.t)}${n.due?`<small>${fmt(n.due)}</small>`:''}</div><button class="del" data-a="del" data-id="${n.id}">けす</button></div>`}
+function render(){
+ $('tb-board').setAttribute('aria-selected',S.view==='board');$('tb-list').setAttribute('aria-selected',S.view==='list');
+ $('filters').innerHTML=filtersHtml();
+ $('filters').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{S.filter=b.dataset.f;save();render()});
+ const bell=$('bell');if(bell)bell.onclick=async()=>{try{await Notification.requestPermission()}catch(e){}render()};
+ const ns=S.notes.filter(n=>S.filter==='all'||n.c===S.filter);
+ const sm=S.notes.some(n=>n.sample)?'<p class="sample">※ はじめはサンプルのメモが入っています。1つ追加すると消えます。</p>':'';
+ if(!ns.length){$('view').innerHTML=sm+'<div class="empty">まだメモがありません。<br>上の欄に書くか、マイクで話してみてください。</div>';return}
+ if(S.view==='board'){$('view').innerHTML=sm+`<div class="board">${ns.map(noteHtml).join('')}</div>`}
+ else{const now=new Date(),end=new Date();end.setHours(23,59,59,999);
+  const g=[['late','すぎている',n=>!n.done&&n.due&&new Date(n.due)<now],['today','今日',n=>!n.done&&n.due&&new Date(n.due)>=now&&new Date(n.due)<=end],
+   ['later','これから',n=>!n.done&&n.due&&new Date(n.due)>end],['none','いつでも',n=>!n.done&&!n.due],['done','できた',n=>n.done]];
+  $('view').innerHTML=sm+g.map(([k,t,f])=>{const l=ns.filter(f).sort((a,b)=>(a.due||'').localeCompare(b.due||''));return l.length?`<div class="group ${k}"><h2>${t}<span>${l.length}</span></h2>${l.map(rowHtml).join('')}</div>`:''}).join('')}
+ $('view').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>act(b.dataset.a,+b.dataset.id));
+}
+let last=null,tt;
+function act(a,id){const i=S.notes.findIndex(n=>n.id===id);if(i<0)return;
+ if(a==='done'){S.notes[i].done=!S.notes[i].done}
+ if(a==='del'){last={n:S.notes[i],i};S.notes.splice(i,1);$('tmsg').textContent='メモをけしました';$('toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('show'),5000)}
+ save();render()}
+$('undo').onclick=()=>{if(last){S.notes.splice(last.i,0,last.n);last=null;save();render()}$('toast').classList.remove('show')};
+$('tb-board').onclick=()=>{S.view='board';save();render()};
+$('tb-list').onclick=()=>{S.view='list';save();render()};
+
+/* リマインダー（このページを開いている間） */
+function check(){const now=new Date();let hit=[];
+ S.notes.forEach(n=>{if(n.due&&!n.done&&!n.fired&&new Date(n.due)<=now){n.fired=true;hit.push(n)}});
+ if(!hit.length)return;save();
+ $('alert').textContent='お知らせ：'+hit.map(n=>n.t).join('／');$('alert').classList.add('show');
+ try{if(Notification.permission==='granted')hit.forEach(n=>new Notification('ひとまとめメモ',{body:n.t}))}catch(e){}
+ try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}
+ render()}
+setInterval(check,20000);
+
+paintSw();render();check();
+}
+</script>
+</body>
+</html>
