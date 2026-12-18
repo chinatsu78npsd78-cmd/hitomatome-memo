@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ひとまとめメモ</title>
-<meta name="claude:search" content="やることやアイデアを1か所にまとめるメモアプリ。文字か声でさっと記録し、カラフルな付せんの色で分け、時間を決めた通知でやることを知らせる。付せんボードとやることリストの2つの見方がある。パステルカラーのタスク管理、リマインダー、ふせんメモ。">
+<title>デジタルメモアプリ</title>
+<meta name="claude:search" content="やることやアイデアを1か所にまとめるデジタルメモアプリ（タスク管理）。文字か声でさっと記録し、カラフルな付せんの色で分け、時間を決めた通知でやることを知らせる。付せんボードとやることリストの2つの見方がある。パステルカラーのタスク管理、リマインダー、ふせんメモ。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -15,6 +15,7 @@ body{background:var(--bg);color:var(--ink);font:16px/1.6 "M PLUS Rounded 1c","Hi
 header{background:var(--cream);padding:18px 16px 14px}
 .wrap{max-width:720px;margin:0 auto}
 h1{margin:0;font-size:clamp(28px,7vw,38px);line-height:1.15;color:var(--red);font-weight:800}
+.badge{display:inline-block;background:var(--red);color:#fff;border-radius:99px;padding:0 10px;margin-right:8px;font-size:13px}
 .lead{margin:4px 0 0;color:var(--sub);font-size:15px}
 .cap{background:#fff;border-radius:22px;padding:12px;margin-top:14px;box-shadow:0 4px 0 #f0e4cf}
 .cap .in{display:flex;gap:8px}
@@ -81,8 +82,8 @@ main{max-width:720px;margin:0 auto;padding:14px 16px 60px}
 <body>
 <header>
  <div class="wrap">
-  <h1>ひとまとめメモ</h1>
-  <p class="lead">やること・思いついたこと、ぜんぶここに。</p>
+  <h1>デジタルメモアプリ</h1>
+  <p class="lead"><b class="badge">タスク管理</b>やること・思いついたこと、ぜんぶここに。</p>
   <form class="cap" id="cap">
    <div class="in">
     <textarea id="txt" placeholder="さっと書く、またはマイクで話す" aria-label="メモの内容"></textarea>
@@ -206,7 +207,7 @@ function check(){const now=new Date();let hit=[];
  S.notes.forEach(n=>{if(n.due&&!n.done&&!n.fired&&new Date(n.due)<=now){n.fired=true;hit.push(n)}});
  if(!hit.length)return;save();
  $('alert').textContent='お知らせ：'+hit.map(n=>n.t).join('／');$('alert').classList.add('show');
- try{if(Notification.permission==='granted')hit.forEach(n=>new Notification('ひとまとめメモ',{body:n.t}))}catch(e){}
+ try{if(Notification.permission==='granted')hit.forEach(n=>new Notification('デジタルメモアプリ',{body:n.t}))}catch(e){}
  try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}
  render()}
 setInterval(check,20000);
